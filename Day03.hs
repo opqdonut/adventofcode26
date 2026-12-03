@@ -1,6 +1,5 @@
 module Day03 where
 
-import Data.Ord
 import Data.Function
 import Data.List
 import qualified Data.Set as S
@@ -9,6 +8,13 @@ parse :: String -> S.Set (Int,Int)
 parse s = S.fromList [(x,y) | (x,l) <- zip [0..] ls, (y,'#') <- zip [0..] l]
     where ls = lines s
 
+-- (x0,y0) is left (top) corner of square, (x1,y1) is counterclockwise from it.
+-- Check the other two corners. This avoids double-counting (or quadruple-counting) squares.
+--
+--  0.x    ..x.
+--  ...    0...
+--  1.x    ...x
+--         .1..
 square :: S.Set (Int,Int) -> (Int,Int) -> (Int,Int) -> Bool
 square trees (x0,y0) (x1,y1) = dy>0 && dx>=0 && all (`S.member`trees) [(x0,y0),(x1,y1),(x0+dy,y0-dx),(x1+dy,y1-dx)]
     where dx = x1-x0
