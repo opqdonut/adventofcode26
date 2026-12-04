@@ -17,6 +17,9 @@ minPrint str = head [n | n <- [1..], printable n str]
 
 solve1 = sum . map minPrint
 
+solve2 = minPrint . concat
+
 main = do
   strs <- lines <$> readFile "Day04.input"
   print $ solve1 strs
+  print $ solve2 strs
