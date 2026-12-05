@@ -35,7 +35,7 @@ solve1 = sum $ S.elems $ iterate expand (S.singleton 0) !! 3
 findAll set
     | next == set = set
     | otherwise = findAll next
-    where next = step set
+    where next = set `S.union` step set
 
 solve2 = sum $ S.elems $ findAll (S.singleton 0)
 
