@@ -1,6 +1,9 @@
 module Day07 where
 
 import qualified Data.Map as M
+import Data.List
+import Data.Ord
+import Debug.Trace
 
 data Instruction = At (Int,Int)
                  | Delta String (Int,Int)
@@ -31,31 +34,73 @@ resolveMemo instrs = resolved
 
 solve1 instrs = resolveMemo instrs M.! "SHOVEL"
 
-tryResolve :: M.Map String (Int,Int) -> String -> Instruction -> Maybe (M.Map String (Int,Int))
-tryResolve known t (At c) = Just $ M.insert t c known
-tryResolve known t (Delta r d)
-    = case (known M.!? t, known M.!? r)
-      of (Just tc, _) -> Just $ M.insert r (tc .- d) known
-         (_, Just rc) -> Just $ M.insert t (rc .+ d) known
-         _            -> Nothing
-tryResolve known t (Between a b)
-    = case (known M.!? t, known M.!? a, known M.!? b)
-      of (_, Just ac, Just bc) -> Just $ M.insert t (mid ac bc) known
-         (Just tc, Just ac, _) -> Just $ M.insert t (tc .+ (tc .- ac)) known
-         (Just tc, _, Just bc) -> Just $ M.insert t (tc .+ (tc .- bc)) known
-         _                     ->  Nothing
+-- Let's do Gaussian elimination on sparse matrices over the (Int,Int) ring
 
-tryResolveAll (known,[]) = (known,[])
-tryResolveAll (known,((t,i):is)) = case tryResolve known t i of
-                                     Just known' -> tryResolveAll (known',is)
-                                     Nothing -> let (known',left) = tryResolveAll (known,is)
-                                                in (known',(t,i):left)
+data Row = Row (M.Map String Int) (Int,Int)
+  deriving Show
 
-resolveIterative instrs = go (M.empty,instrs)
-    where go (known,[]) = known
-          go x = go (tryResolveAll x)
+Row ca ra +++ Row cb rb = Row (M.filter (/=0) $ M.unionWith (+) ca cb) (ra .+ rb)
 
-solve2 instrs = resolveIterative instrs M.! "X"
+scale n (Row c (rx,ry)) = Row (M.map (*n) c) (n*rx,n*ry)
+
+Row ca _ @ s = M.findWithDefault 0 s ca
+
+eliminate s ra rb = scale nb rb +++ scale (negate na) ra
+    where sa = ra @ s
+          sb = rb @ s
+          g = gcd sa sb
+          nb = sa `div` g
+          na = sb `div` g
+
+pivot (Row c _) = fst $ minimumBy (comparing snd) $ M.assocs c
+
+gauss done [] = done
+gauss done (r:rs) = gauss (r:done) {-$ trace ("Eliminate: "++pivot r)-} $ map (eliminate (pivot r) r) rs
+
+instructionToRow (s,At c) = Row (M.singleton s 1) c
+instructionToRow (s,Delta r d) = Row (M.fromList [(s,1),(r,-1)]) d
+instructionToRow (s,Between a b) = Row (M.fromList [(a,1),(b,1),(s,-2)]) (0,0)
+
+normalize r@(Row c (x,y)) = case M.assocs c of
+                              [(s,n)]
+                                  | mod x n == 0 && mod y n == 0 -> Row (M.singleton s 1) (x`div`n,y`div`n)
+                              _ -> r -- error ("Normalize " ++ show r)
+
+isSingleton (Row c _) = M.size c == 1
+
+solve [] = []
+solve (r:rs)
+    | isSingleton r = r' : solve (map (eliminate (pivot r') r') rs)
+    | all (not.isSingleton) rs = r:rs
+    | otherwise = solve (rs++[r])
+    where r' = normalize r
+
+{-
+    b
+   / \
+  r-s-t
+ /     \
+a       c
+
+a,c,s known, should be solvable
+-}
+
+testInstructions = [("r",Between "a" "b"),("t",Between "b" "c"),("s",Between "r" "t")
+                   ,("a",At (0,0)),("c",At (10000,0)),("s",At (5000,2500))]
+testRows = map instructionToRow testInstructions
+testGaussed = gauss [] testRows
+testSolved = solve testGaussed
+
+iterativeSolve done rs
+    | null singletons = (done,rs)
+    | otherwise = iterativeSolve (done ++ singletons) todo
+    where g = solve $ gauss [] rs
+          (singletons,todo) = partition isSingleton g
+
+solve2 is = solution
+    where rows = map instructionToRow is
+          (done,remainder) = iterativeSolve [] rows
+          solution = head [r | r <- done, r @ "X" /= 0]
 
 main = do
   i <- input
