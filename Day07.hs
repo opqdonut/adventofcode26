@@ -33,7 +33,10 @@ resolveMemo instrs = resolved
 
 solve1 instrs = resolveMemo instrs M.! "SHOVEL"
 
--- Let's do Gaussian elimination on sparse matrices over the (Int,Int) ring
+-- Let's do Gaussian elimination on sparse matrices.
+-- Columns are indexed by arbitrary strings. Coefficients are integers.
+-- The constant term on each row is a coordinate (x,y).
+-- This lets us represent all Instructions as equations.
 
 data Row = Row (M.Map String Int) (Int,Int)
   deriving Show
@@ -77,10 +80,12 @@ isSingleton (Row c _) = M.size c == 1
 
 -- convert a singleton to form 1*p=(x,y)
 normalize :: Row -> Row
-normalize r@(Row c (x,y)) = case M.assocs c of
-                              [(s,n)]
-                                  | mod x n == 0 && mod y n == 0 -> Row (M.singleton s 1) (x`div`n,y`div`n)
-                              _ -> r -- error ("Normalize " ++ show r)
+normalize r@(Row c (x,y)) =
+    case M.assocs c of
+      -- For some reason the input results in some non-integer solutions,
+      -- presumably for irrelevant points. Add a guard and don't normalize these.
+      [(s,n)] | mod x n == 0 && mod y n == 0 -> Row (M.singleton s 1) (x`div`n,y`div`n)
+      _ -> r
 
 -- Walk through result of gauss, finding all singletons, and eliminating them from the other rows.
 -- Returns (singletons,nonsingletons)
