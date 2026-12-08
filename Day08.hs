@@ -1,7 +1,5 @@
 module Day08 where
 
-import Debug.Trace
-
 seed = "spwrnjck"
 passStart :: Int
 passStart = 1680
@@ -31,7 +29,7 @@ roundDownTriangle n = go guess (triangle (guess-1))
 -- 1-based indexes!
 reduceIndex seedLength n
     | n<=seedLength = n
-    | otherwise = {-trace (show n++"-->"++show index++"["++show n'++"] (round"++show round++" roundStart"++show roundStart++" indexInRound"++show indexInRound++")") $-} reduceIndex seedLength index
+    | otherwise = reduceIndex seedLength index
     where n' = n-seedLength
           k = roundDownTriangle n'
           round = k+1
