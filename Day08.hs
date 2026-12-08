@@ -19,12 +19,13 @@ passStart2 = passStart + 100000000000000
 triangle k = k*(k+1)`div`2
 
 -- find highest k such that n > triangle k
+-- n = k*(k+1)/2
+-- 2n = k*(k+1)
+-- -k^2-k+2n = 0
+-- k=(1+-sqrt(1+4*2n))/-2
+--  =(sqrt(1+4*2n)-1)/2
 roundDownTriangle :: Int -> Int
-roundDownTriangle n = go guess (triangle (guess-1))
-    where guess = pred $ floor $ sqrt $ fromIntegral $ 2*n
-          go k sum
-              | sum+k >= n = k-1
-              | otherwise = go (k+1) (sum+k)
+roundDownTriangle n = floor $ (sqrt (1+4*2*fromIntegral (n-1))-1)/2
 
 -- 1-based indexes!
 reduceIndex seedLength n
